@@ -1,0 +1,67 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RailBook</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:960px;margin:20px auto;padding:0 12px}
+section{border:1px solid #ccc;border-radius:8px;padding:12px;margin-bottom:14px}
+input,select,button{padding:6px;margin:3px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:5px;font-size:13px}
+#msg{background:#fff7d6;padding:8px;border-radius:6px;white-space:pre-wrap}
+</style></head><body>
+<h2>RailBook - Railway Ticket Booking</h2>
+<div id="msg">Ready.</div>
+
+<section><h3>Account</h3>
+<input id="u" placeholder="username"><input id="p" type="password" placeholder="password">
+<input id="e" placeholder="email (register)">
+<button onclick="reg()">Register</button><button onclick="login()">Login</button>
+<button onclick="logout()">Logout</button></section>
+
+<section><h3>Search Trains</h3>
+<input id="src" placeholder="From"><input id="dst" placeholder="To">
+<button onclick="loadTrains()">Search</button>
+<table id="tt"></table></section>
+
+<section><h3>Add / Edit Train</h3>
+<input id="tid" placeholder="id (for edit)" size="6">
+<input id="tn" placeholder="number" size="7"><input id="tname" placeholder="name">
+<input id="ts" placeholder="source"><input id="td" placeholder="destination">
+<input id="tdep" placeholder="dep HH:MM" size="8"><input id="tarr" placeholder="arr HH:MM" size="8">
+<input id="tseats" placeholder="seats" size="5"><input id="tfare" placeholder="fare" size="6">
+<button onclick="addTrain()">Add</button><button onclick="editTrain()">Update</button>
+<button onclick="delTrain()">Delete</button></section>
+
+<section><h3>Book Ticket</h3>
+<input id="btrain" placeholder="train id" size="6"><input id="bname" placeholder="passenger name">
+<input id="bage" placeholder="age" size="4">
+<select id="bgender"><option>Male</option><option>Female</option><option>Other</option></select>
+<input id="bseats" placeholder="seats" size="4" value="1">
+<input id="bdate" placeholder="YYYY-MM-DD"><button onclick="book()">Book</button></section>
+
+<section><h3>My Bookings</h3>
+<input id="pg" value="1" size="3"><button onclick="loadBookings()">Load page</button>
+<input id="cid" placeholder="booking id" size="6">
+<button onclick="cancelB()">Cancel</button><input id="pnr" placeholder="PNR" size="8">
+<button onclick="pnrQ()">PNR status</button>
+<table id="bt"></table></section>
+
+<script>
+const $=id=>document.getElementById(id), show=x=>$('msg').textContent=JSON.stringify(x,null,2);
+async function api(url,method='GET',data){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
+  const t=await r.text(); try{const j=JSON.parse(t); show({http:r.status,...(Array.isArray(j)?{data:j}:j)}); return j}catch(e){show({http:r.status,html:'(non-JSON error page)'}); return null}
+}
+const reg=()=>api('/api/register/','POST',{username:$('u').value,password:$('p').value,email:$('e').value});
+const login=()=>api('/api/login/','POST',{username:$('u').value,password:$('p').value});
+const logout=()=>api('/api/logout/','POST');
+function table(el,rows){ if(!rows||!rows.length){el.innerHTML='<tr><td>No data</td></tr>';return}
+  const k=Object.keys(rows[0]); el.innerHTML='<tr>'+k.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+k.map(x=>'<td>'+r[x]+'</td>').join('')+'</tr>').join('')}
+async function loadTrains(){const j=await api('/api/trains/?source='+encodeURIComponent($('src').value)+'&destination='+encodeURIComponent($('dst').value)); if(Array.isArray(j))table($('tt'),j)}
+const tdata=()=>({number:$('tn').value,name:$('tname').value,source:$('ts').value,destination:$('td').value,departure_time:$('tdep').value,arrival_time:$('tarr').value,total_seats:$('tseats').value,fare:$('tfare').value});
+const addTrain=()=>api('/api/trains/','POST',tdata());
+const editTrain=()=>api('/api/trains/'+$('tid').value+'/','PUT',tdata());
+const delTrain=()=>api('/api/trains/'+$('tid').value+'/','DELETE');
+const book=()=>api('/api/bookings/','POST',{train_id:$('btrain').value,passenger_name:$('bname').value,age:$('bage').value,gender:$('bgender').value,seats:$('bseats').value,travel_date:$('bdate').value});
+async function loadBookings(){const j=await api('/api/bookings/?page='+$('pg').value); if(j&&j.results)table($('bt'),j.results)}
+const cancelB=()=>api('/api/bookings/'+$('cid').value+'/','DELETE');
+const pnrQ=()=>api('/api/pnr/'+$('pnr').value+'/');
+</script></body></html>
